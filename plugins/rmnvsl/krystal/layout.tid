@@ -1,0 +1,57 @@
+title: $:/plugins/rmnvsl/krystal/layout
+tags: $:/tags/Layout
+name: Krystal
+description: Horizontal story river with a header instead of the sidebar
+icon: $:/plugins/rmnvsl/krystal/images/layout
+code-body: yes
+
+\whitespace trim
+\import [subfilter{$:/core/config/GlobalImportFilter}]
+
+\procedure krystal-header(krystal-items-tag, krystal-header-class)
+\whitespace trim
+<header class=`krystal-header $(krystal-header-class)$`>
+
+<$list filter="[all[shadows+tiddlers]tag<krystal-items-tag>!has[draft.of]]" variable="listItem" storyview="pop">
+
+<$transclude $tiddler=<<listItem>> $mode="inline"/>
+
+</$list>
+
+</header>
+\end
+
+<$vars
+	tv-config-toolbar-icons={{$:/config/Toolbar/Icons}}
+	tv-config-toolbar-text={{$:/config/Toolbar/Text}}
+	tv-config-toolbar-class={{$:/config/Toolbar/ButtonClass}}
+	tv-enable-drag-and-drop={{$:/config/DragAndDrop/Enable}}
+	tv-show-missing-links={{$:/config/MissingLinks}}
+	storyviewTitle="horizontal"
+	languageTitle={{{ [{$:/language}get[name]] }}}>
+
+<div class={{{ [all[shadows+tiddlers]tag[$:/tags/ClassFilters/PageTemplate]!is[draft]] :map:flat[subfilter{!!text}] tc-page-container krystal-page [[tc-page-view-]addsuffix<storyviewTitle>] [[tc-language-]addsuffix<languageTitle>] :and[unique[]join[ ]] }}} >
+
+<$navigator story="$:/StoryList" history="$:/HistoryList" openLinkFromInsideRiver={{$:/config/Navigation/openLinkFromInsideRiver}} openLinkFromOutsideRiver={{$:/config/Navigation/openLinkFromOutsideRiver}} relinkOnRename={{$:/config/RelinkOnRename}}>
+
+<$dropzone enable=<<tv-enable-drag-and-drop>> class="tc-dropzone tc-page-container-inner">
+
+<$transclude $variable="krystal-header" $mode="block" krystal-items-tag="$:/plugins/rmnvsl/krystal/header-small" krystal-header-class="krystal-header--small"/>
+
+<$transclude $variable="krystal-header" $mode="block" krystal-items-tag="$:/plugins/rmnvsl/krystal/header" krystal-header-class="krystal-header--big"/>
+
+<$list filter={{$:/plugins/rmnvsl/krystal/config/pagetemplate}} variable="listItem">
+
+<$transclude $tiddler=<<listItem>>/>
+
+</$list>
+
+<$transclude $tiddler="$:/plugins/rmnvsl/krystal/story" $mode="block"/>
+
+</$dropzone>
+
+</$navigator>
+
+</div>
+
+</$vars>

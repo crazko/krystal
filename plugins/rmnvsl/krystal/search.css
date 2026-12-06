@@ -1,41 +1,59 @@
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline html
- 
-.krystal-header .tc-sidebar-search {
-  display: inline-block;
-  margin-left: auto;
-}
 
-.krystal-header .tc-sidebar-search > p {
-  margin: 0;
-} 
+.krystal-page .krystal-header {
+  .tc-sidebar-search {
+    display: inline-block;
+    /* Pushes the search to the end of the big header, no effect in the small one */
+    margin-inline-start: auto;
 
-/**
- * Very opinionated. Keep the same width of searchfield during searching.
- */
-.krystal-header .tc-sidebar-search .tc-search .tc-popup-handle {
-  padding-right: 1em;
-}
+    > p {
+      margin: 0;
+    }
+  }
 
-/* Position of the clear button above input field */
-.krystal-header .tc-sidebar-search .tc-search span:nth-child(2) button:nth-child(2) {
-  margin-left: -3.125em;
-  margin-top: 0.125em;
-  position: absolute;
-} 
+  .tc-search {
+    display: flex;
+    align-items: center;
+    position: relative;
 
-.krystal-header .tc-sidebar-search .tc-search span:nth-child(2) button:nth-child(2) svg {
-  width: 0.75em;
-  height: 0.75em;
-}
+    .tc-form-inline {
+      display: inline-block;
+    }
 
-/* Hides the number of results */
-.krystal-header .tc-sidebar-search .tc-search span:nth-child(2) button:nth-child(3) {
-  display: none;
-}
+    /* Very opinionated. Keep the same width of searchfield during searching. */
+    .tc-popup-handle {
+      padding-inline-end: 1.75em;
+    }
 
-@media (min-width: 960px) {
+    /* The buttons follow the input, the clear button is positioned above the end of the input */
+    > .tc-reveal {
+      position: relative;
+    }
+  }
+
+  /* Clear button */
+  .tc-search .tc-reveal > button:nth-of-type(2) {
+    position: absolute;
+    inset-inline-end: 100%;
+    margin-inline-end: 0.5em;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+
+    svg {
+      inline-size: 0.75em;
+      block-size: 0.75em;
+    }
+  }
+
+  /* Hides the number of results */
+  .tc-search .tc-reveal > button:nth-of-type(3) {
+    display: none;
+  }
+
   /* Removes dropdown overflow of the viewport */
-  .krystal-header .tc-block-dropdown.tc-search-drop-down {
-    right: 0;
+  @media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+    .tc-block-dropdown.tc-search-drop-down {
+      inset-inline-end: 0;
+    }
   }
 }

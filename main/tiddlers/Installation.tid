@@ -10,9 +10,12 @@ You can either:
 * add just the ''bare'' plugin by dragging the following link onto your project [[$:/plugins/rmnvsl/krystal]]
 * already installed? Check how to [[Update]] to the new version.
 
-!!! ⚠ Warning
+!!! Switching layouts
 
-Although it's already possible to use this plugin (I do use it for my notes in the current development stage), it's an early alpha and has several drawbacks. Just to name a few:
+Krystal is an [[alternative page layout|https://tiddlywiki.com/#Alternative%20page%20layouts]] and it is used right after the installation, unless a different layout has already been selected in your wiki. You can switch between Krystal and any other layout (e.g. the standard one with a sidebar) anytime:
 
-# animations and transitions are buggy in some cases 🐛
-# I'm still looking around how ~TiddlyWiki works 🤸‍♂️
+* [[Control Panel|$:/ControlPanel]] &gt; Appearance &gt; Layout, or
+* the button in the [[plugin settings|$:/plugins/rmnvsl/krystal/settings]], or
+* the layout switcher <kbd><<displayshortcuts ((layout-switcher))>></kbd>
+
+Your choice is remembered, Krystal is used only until you select a different layout. To have the switcher at hand, enable the ''layout'' button in [[Control Panel|$:/ControlPanel]] &gt; Appearance &gt; Toolbars &gt; Page Toolbar - it shows up in the Krystal header too.

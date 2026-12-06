@@ -1,13 +1,18 @@
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline html
 
-.tc-body {
+.krystal-page {
   --tiddler-padding: {{$:/plugins/rmnvsl/krystal/config/tiddlerpadding}}px;
   --tiddler-width: {{$:/plugins/rmnvsl/krystal/config/tiddlerwidth}}px;
+  /* Tiddlers stacked at the edges of the river fade out and their vertical titles in */
+  --krystal-fade-duration: 0.25s;
+  /* Tiddlers being opened or closed, see river.css */
+  --krystal-animation-duration: {{$:/config/AnimationDuration}}ms;
+  --krystal-easing: cubic-bezier(0.645, 0.045, 0.355, 1); /* From http://easings.net/#easeInOutCubic */
 }
 
 /* Utils */
 
-.text-right {
+.krystal-text-right {
   text-align: right;
 }
 

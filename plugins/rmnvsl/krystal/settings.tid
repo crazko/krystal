@@ -2,8 +2,28 @@ title: $:/plugins/rmnvsl/krystal/settings
 tags: $:/tags/ControlPanel/Appearance
 caption: Krystal
 
-|<$link to="$:/plugins/rmnvsl/krystal/references">Show tiddler's backlinks</$link>|<$checkbox tiddler="$:/plugins/rmnvsl/krystal/references" tag="$:/tags/ViewTemplate"></$checkbox>|
+<$list filter="[{$:/layout}match[$:/plugins/rmnvsl/krystal/layout]]" variable="ignore" emptyMessage="""<div class="tc-message-box">
+
+Krystal is a [[page layout|https://tiddlywiki.com/#Alternative%20page%20layouts]], but a different layout is selected now. <$button set="$:/layout" setTo="$:/plugins/rmnvsl/krystal/layout">Switch to Krystal layout</$button>
+
+</div>""">
+
+<div class="tc-message-box">
+
+Krystal layout is active. You can switch layouts anytime in [[Control Panel|$:/ControlPanel]] &gt; Appearance &gt; Layout, or with the layout switcher <kbd><<displayshortcuts ((layout-switcher))>></kbd>. <$button set="$:/layout" setTo="$:/core/ui/PageTemplate">Switch to standard layout</$button>
+
+</div>
+
+</$list>
+
+|<$link to="$:/plugins/rmnvsl/krystal/config/references">Show tiddler's backlinks</$link>|<$checkbox tiddler="$:/plugins/rmnvsl/krystal/config/references" field="text" checked="enable" unchecked="disable" default="enable"></$checkbox>|
 |<$link to="$:/plugins/rmnvsl/krystal/config/close">Close tiddlers to the right</$link>|<$checkbox tiddler="$:/plugins/rmnvsl/krystal/config/close" field="text" checked="enable" unchecked="disable" default="enable"></$checkbox>|
-|<$link to="$:/plugins/rmnvsl/krystal/config/highlight">Highlight open tiddlers links</$link><br>//Refresh if still highlighted//|<$checkbox tiddler="$:/plugins/rmnvsl/krystal/config/highlight" field="text" checked="enable" unchecked="disable" default="enable"></$checkbox>|
-|<$link to="$:/plugins/rmnvsl/krystal/config/tiddlerwidth">Tiddler width</$link>|<$edit-text tiddler="$:/plugins/rmnvsl/krystal/config/tiddlerwidth" default="" tag="input" type="number" class="text-right" />px|
-|<$link to="$:/plugins/rmnvsl/krystal/config/tiddlerpadding">Tiddler padding</$link>|<$edit-text tiddler="$:/plugins/rmnvsl/krystal/config/tiddlerpadding" default="" tag="input" type="number" class="text-right" />px|
+|<$link to="$:/plugins/rmnvsl/krystal/config/highlight">Highlight open tiddlers links</$link>|<$checkbox tiddler="$:/plugins/rmnvsl/krystal/config/highlight" field="text" checked="enable" unchecked="disable" default="enable"></$checkbox>|
+|<$link to="$:/plugins/rmnvsl/krystal/config/tiddlerwidth">Tiddler width</$link>|<$edit-text tiddler="$:/plugins/rmnvsl/krystal/config/tiddlerwidth" default="" tag="input" type="number" class="krystal-text-right" />px|
+|<$link to="$:/plugins/rmnvsl/krystal/config/tiddlerpadding">Tiddler padding</$link>|<$edit-text tiddler="$:/plugins/rmnvsl/krystal/config/tiddlerpadding" default="" tag="input" type="number" class="krystal-text-right" />px|
+
+!! Page template elements
+
+Besides the header and the story river, the layout renders elements tagged <<tag "$:/tags/PageTemplate">> that match the following [[filter|$:/plugins/rmnvsl/krystal/config/pagetemplate]]. By default everything except the sidebar, the top bars and the standard story river.
+
+<$edit-text tiddler="$:/plugins/rmnvsl/krystal/config/pagetemplate" default="" tag="textarea" class="tc-edit-texteditor"/>

@@ -15,6 +15,10 @@ Thanks to that you can have different sections for small/big viewport depending 
 
 !! Ordering
 
-You can use fields `list-after` and `list-before` to sort the items. See [[Order of Tagged Tiddlers|https://tiddlywiki.com/#Order of Tagged Tiddlers]] for more information.
+Reorder the items by drag & drop in the dropdown of the tags above, or use fields `list-after` and `list-before` to sort them. See [[Order of Tagged Tiddlers|https://tiddlywiki.com/#Order of Tagged Tiddlers]] for more information.
+
+!! Page elements
+
+Besides the header and the story river, the layout renders elements tagged {{$:/tags/PageTemplate||$:/core/ui/TagTemplate}} (alerts, drafts, elements added by other plugins, ...) except the sidebar, the top bars and the standard story river. The selection can be changed with a filter in the [[plugin settings|$:/plugins/rmnvsl/krystal/settings]].
 
 Currently, the styling of search bar is hardcoded to be right aligned, so everything listed after it will be in the right corner.

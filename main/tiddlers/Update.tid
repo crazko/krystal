@@ -5,6 +5,23 @@ type: text/vnd.tiddlywiki
 
 ⚠ Better to make a backup before, just in case something went wrong.
 
+!!! Requirements
+
+Since version `0.6.0` Krystal requires:
+
+* ~TiddlyWiki `5.3.0` or newer - update ~TiddlyWiki first, see [[Upgrading|https://tiddlywiki.com/#Upgrading]]. ~TiddlyWiki itself does not prevent importing the plugin into an older version - Krystal then turns itself off, the standard layout shows a message and nothing in the wiki is changed.
+* a browser supporting CSS nesting - Chrome/Edge `120`, Firefox `117`, Safari `17.2` or newer
+
+!!! Updating the plugin
+
 Drag & drop the link [[$:/plugins/rmnvsl/krystal]] to your TiddlyWiki. It should ask you to import the plugin & replace old version with the new one.
+
+!!! Updating from 0.5.x or older
+
+Since version `0.6.0` Krystal is an [[alternative page layout|https://tiddlywiki.com/#Alternative%20page%20layouts]] and no longer overrides core tiddlers. Version `0.6.x` cleans up tiddlers left over from older versions automatically the first time the wiki is opened and shows a message with a list of changes - save the wiki afterwards.
+
+!!! Core tiddlers edited while Krystal replaced them
+
+Up to `0.5.x` Krystal also replaced `$:/core/ui/PageTemplate/sidebar`, `$:/core/ui/TopBar/menu` and `$:/core/templates/exporters/StaticRiver`. If you edited any of them back then, your copy is still in the wiki and changes the standard layout and the static export - delete it unless you want to keep your changes. The sidebar of the standard layout stays hidden if `$:/state/sidebar` is set to `no`, show it with the arrow button in the top right corner.
 
 Not installed yet? See [[Installation]] for more instructions.

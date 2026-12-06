@@ -1,16 +1,19 @@
-title: $:/plugins/rmnvsl/krystal/references
+title: $:/plugins/rmnvsl/krystal/viewtemplate/references
 tags: $:/tags/ViewTemplate
+list-before: $:/plugins/rmnvsl/krystal/title
 
-<$list filter="[all[current]backlinks[]!is[system]sort[title]] -[is[current]] +[limit[1]]" variable=none>
-<ul class="krystal-references">
+<$list filter="[{$:/layout}match[$:/plugins/rmnvsl/krystal/layout]] :filter[{$:/plugins/rmnvsl/krystal/config/references}!match[disable]]" variable="ignore">
+<$list filter="[all[current]backlinks[]!is[system]sort[title]] -[is[current]] +[limit[1]]" variable="none">
+<ul class="krystal-references" role="list">
 <li class="krystal-references__title"><strong><$transclude tiddler="$:/plugins/rmnvsl/krystal/referenceshere" field="text" mode="inline" /></strong></li>
 <$list filter="[all[current]backlinks[]!is[system]sort[title]] -[is[current]]">
 <li class="krystal-references__reference">
 <$link>
 <b><$view field="title" /></b>
-<div class="krystal-references__content"><$transclude field="text" mode="inline" /></div>
+<div class="krystal-references__content" inert><$transclude field="text" mode="inline" /></div>
 </$link>
 </li>
 </$list>
 </ul>
+</$list>
 </$list>

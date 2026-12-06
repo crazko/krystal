@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "tw5 plugin",
   "dependencies": {
-    "tiddlywiki": "^5.2.1"
+    "tiddlywiki": "^5.4.1"
   },
   "scripts": {
     "build": "TIDDLYWIKI_PLUGIN_PATH=plugins tiddlywiki main --build index",

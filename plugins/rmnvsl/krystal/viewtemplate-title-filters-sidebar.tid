@@ -2,4 +2,4 @@ title: $:/plugins/rmnvsl/krystal/viewtemplatetitlefilters/sidebar
 tags: $:/tags/ViewTemplateTitleFilter
 list-before: $:/config/ViewTemplateTitleFilters/system
 
-[tag[$:/tags/SideBar]then[$:/plugins/rmnvsl/krystal/viewtemplate/title/sidebar]]
+[tag[$:/tags/SideBar]] :filter[{$:/layout}match[$:/plugins/rmnvsl/krystal/layout]] +[then[$:/plugins/rmnvsl/krystal/viewtemplate/title/sidebar]]

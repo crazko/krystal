@@ -1,8 +1,11 @@
 title: $:/plugins/rmnvsl/krystal/title
 tags: $:/tags/ViewTemplate
 
+\whitespace trim
+<$list filter="[{$:/layout}match[$:/plugins/rmnvsl/krystal/layout]] :filter[[yes]!match<tv-config-static>]" variable="ignore">
 <div class="krystal-tiddler__title">
 <$link>
-<$view field=title/>
+<$view field="title"/>
 </$link>
 </div>
+</$list>

@@ -1,8 +1,67 @@
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline html
 
-.tc-tiddler-frame {
+/*
+ * The river is laid out from left to right in every writing direction - plugin.js and horizontal.js
+ * position and scroll it by its left edge - so it uses physical properties.
+ */
+
+.krystal-page .tc-alerts + p {
+  margin: 0;
+}
+
+.krystal-page .tc-story-river {
+  /* Krystal has its own breakpoint, the sidebar breakpoint of the theme must not move or squeeze the river */
+  @media (width < {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+    position: relative;
+    padding: 0;
+    margin: 0;
+    left: 0;
+    top: 0;
+    width: auto;
+  }
+
+  /* Overrides the story river placement of the standard layout (sidebar, fluid/fixed modes) */
+  @media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+    padding: 0;
+    margin: 0;
+    left: 0;
+    top: 0;
+    width: auto;
+    display: flex;
+    overflow-y: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    /* Vertical titles are as long as the river is high, see title.css */
+    container-type: size;
+    /* Scrolling past the start or the end of the river does not navigate back or forward in the browser */
+    overscroll-behavior-x: contain;
+
+    /* Fix for Firefox and Safari where sticky elements (tiddlers) cause different scrollWidth of the river */
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: calc(var(--tiddler-width) * var(--krystal-count));
+      z-index: -1;
+    }
+  }
+}
+
+.krystal-page > .tc-dropzone {
+  @media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Only tiddlers of the river, not tiddlers transcluded in them with the view template */
+.krystal-river > .tc-tiddler-frame {
   border: none;
-  border-bottom: 1px solid <<color page-background>>;
+  border-block-end: 1px solid <<color page-background>>;
   border-radius: 0;
   box-shadow: none;
   margin: 0;
@@ -11,118 +70,105 @@
   display: flex;
   flex-direction: column;
   position: sticky;
-}
 
-.tc-alerts + p {
-  margin: 0;
-}
-
-@media (min-width: 960px) {
-  .tc-dropzone {
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
+  @media (width < {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+    padding: 14px;
+    width: auto;
   }
 
-  .tc-story-river {
-    padding: 0;
-    display: flex;
-    overflow-y: hidden;
-    height: 100%;
-  }
-
-  /**
-   * Fix for Firefox and Safari where sticky elements (tiddlers) cause different scrollWidth of parent element (story river).
-   */
-  .tc-story-river::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: calc(var(--tiddler-width) * var(--tiddler-count));
-    z-index: -1;
-  }
-
-  .krystal--static .tc-story-river {
-    max-height: 100vh;
-  }
-
-  .tc-tiddler-frame {
+  @media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
     border: none;
     border-right: 1px solid <<color page-background>>;
     padding: var(--tiddler-padding);
     width: var(--tiddler-width);
+    /*
+     * Stacking at the edges: tiddlers stick next to the ones before them on the left and after them on
+     * the right. The position and count are set by plugin.js (sibling-index() and sibling-count() could
+     * replace them once widely available).
+     */
+    left: calc(var(--krystal-index, 0) * var(--tiddler-padding));
+    right: calc(-1 * var(--tiddler-width) + (var(--krystal-count, 1) - var(--krystal-index, 0)) * var(--tiddler-padding));
+
+    > * {
+      transition: opacity var(--krystal-fade-duration) ease;
+    }
+  }
+}
+
+@media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+  .krystal-river {
+    > .krystal-tiddler__frame--hide > *:not(.krystal-tiddler__title) {
+      opacity: 0;
+    }
+
+    > .krystal-tiddler__frame--overlay {
+      box-shadow: 0 0 1em rgba(0, 0, 0, 0.125);
+    }
+
+    /* Higher specificity than the stacking offsets of tiddlers */
+    > .tc-tiddler-frame.krystal-tiddler__frame--maximized {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 5;
+    }
+  }
+}
+
+/*
+ * Opening and closing tiddlers, see horizontal.js. In the horizontal river they grow from nothing
+ * and shrink to nothing next to the other tiddlers. Below its breakpoint, where tiddlers are laid
+ * out below each other, and with reduced motion they only fade in and out.
+ *
+ * 1. The width of the tiddler, set by horizontal.js.
+ */
+.krystal-river > .krystal-tiddler__frame--animated {
+  transition: opacity var(--krystal-animation-duration) var(--krystal-easing);
+
+  @media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+    transition:
+      opacity var(--krystal-animation-duration) var(--krystal-easing),
+      scale var(--krystal-animation-duration) var(--krystal-easing),
+      margin-left var(--krystal-animation-duration) var(--krystal-easing);
   }
 
-  .tc-tiddler-frame > * {
-    transition: opacity 0.25s ease;
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 0.1s ease;
+  }
+}
+
+.krystal-river > .krystal-tiddler__frame--hidden {
+  opacity: 0;
+
+  @media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) and (prefers-reduced-motion: no-preference) {
+    scale: 0.85;
+    margin-left: calc(-1 * var(--krystal-animated-width)); /* 1 */
+  }
+}
+
+/*
+ * Meanwhile the other tiddlers move to their new place in the stack instead of jumping there, their
+ * offsets change with --krystal-index and --krystal-count right when a tiddler is opened or starts
+ * closing. The river also gives up the width of a closing tiddler gradually, so it does not snap
+ * back when scrolled to its end.
+ */
+@media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+  .krystal-river:has(> .krystal-tiddler__frame--animated) > .tc-tiddler-frame:not(.krystal-tiddler__frame--animated) {
+    transition:
+      left var(--krystal-animation-duration) var(--krystal-easing),
+      right var(--krystal-animation-duration) var(--krystal-easing);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0.1s;
+    }
   }
 
-  .krystal-link--active {
-    background: <<color message-background>>;
-  }
+  .krystal-river:has(> .krystal-tiddler__frame--removing)::before {
+    transition: width var(--krystal-animation-duration) var(--krystal-easing);
 
-  .krystal-tiddler__frame--hide > *:not(.krystal-tiddler__title) {
-    opacity: 0;
-  }
-    
-  .krystal-tiddler__frame--overlay {
-    box-shadow: 0 0 1em rgba(0, 0, 0, 0.125);
-  }
-
-  .krystal-tiddler__frame--maximized {
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0;
-    width: 100%;
-    z-index: 5;
-  }
-  
-  .tc-tiddler-frame:nth-of-type(1) { left: calc(0 * var(--tiddler-padding)) }
-  .tc-tiddler-frame:nth-of-type(2) { left: calc(1 * var(--tiddler-padding)) }
-  .tc-tiddler-frame:nth-of-type(3) { left: calc(2 * var(--tiddler-padding)) }
-  .tc-tiddler-frame:nth-of-type(4) { left: calc(3 * var(--tiddler-padding)) }
-  .tc-tiddler-frame:nth-of-type(5) { left: calc(4 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(6) { left: calc(5 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(7) { left: calc(6 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(8) { left: calc(7 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(9) { left: calc(8 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(10) { left: calc(9 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(11) { left: calc(10 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(12) { left: calc(11 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(13) { left: calc(12 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(14) { left: calc(13 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(15) { left: calc(14 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(16) { left: calc(15 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(17) { left: calc(16 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(18) { left: calc(17 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(19) { left: calc(18 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-of-type(20) { left: calc(19 * var(--tiddler-padding)); }
-
-  .tc-tiddler-frame:nth-last-of-type(1) { right: calc(-1 * var(--tiddler-width) + 1 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(2) { right: calc(-1 * var(--tiddler-width) + 2 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(3) { right: calc(-1 * var(--tiddler-width) + 3 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(4) { right: calc(-1 * var(--tiddler-width) + 4 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(5) { right: calc(-1 * var(--tiddler-width) + 5 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(6) { right: calc(-1 * var(--tiddler-width) + 6 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(7) { right: calc(-1 * var(--tiddler-width) + 7 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(8) { right: calc(-1 * var(--tiddler-width) + 8 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(9) { right: calc(-1 * var(--tiddler-width) + 9 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(10) { right: calc(-1 * var(--tiddler-width) + 10 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(11) { right: calc(-1 * var(--tiddler-width) + 11 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(12) { right: calc(-1 * var(--tiddler-width) + 12 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(13) { right: calc(-1 * var(--tiddler-width) + 13 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(14) { right: calc(-1 * var(--tiddler-width) + 14 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(15) { right: calc(-1 * var(--tiddler-width) + 15 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(16) { right: calc(-1 * var(--tiddler-width) + 16 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(17) { right: calc(-1 * var(--tiddler-width) + 17 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(18) { right: calc(-1 * var(--tiddler-width) + 18 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(19) { right: calc(-1 * var(--tiddler-width) + 19 * var(--tiddler-padding)); }
-  .tc-tiddler-frame:nth-last-of-type(20) { right: calc(-1 * var(--tiddler-width) + 20 * var(--tiddler-padding)); }
-
-  .krystal--static .tc-tiddler-frame {
-    left: initial;
-    right: initial;
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0.1s;
+    }
   }
 }

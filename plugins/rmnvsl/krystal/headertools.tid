@@ -1,12 +1,5 @@
 title: $:/plugins/rmnvsl/krystal/headertools
 tags: $:/plugins/rmnvsl/krystal/header
+type: text/vnd.tiddlywiki
 
-<$list filter="[all[shadows+tiddlers]tag[$:/tags/SideBar]!has[draft.of]]">
-<$button class="tc-btn-invisible tc-tiddlylink" to=<<currentTiddler>>>
-<$transclude tiddler="$buttonTemplate$" mode="inline">
-<$transclude tiddler=<<currentTiddler>> field="caption">
-<$macrocall $name="currentTiddler" $type="text/plain" $output="text/plain"/>
-</$transclude>
-</$transclude>
-</$button>
-</$list>
+{{$:/plugins/rmnvsl/krystal/templates/headertools}}

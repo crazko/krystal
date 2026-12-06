@@ -2,6 +2,8 @@ title: $:/plugins/rmnvsl/krystal/readme
 
 Horizontal story view for tiddlers and bi-directional links.
 
+Krystal is an [[alternative page layout|https://tiddlywiki.com/#Alternative%20page%20layouts]] and it is used right after the installation, unless a different layout has already been selected in your wiki. You can switch between Krystal and other layouts (e.g. the standard one with a sidebar) anytime in [[Control Panel|$:/ControlPanel]] &gt; Appearance &gt; Layout or in the [[plugin settings|$:/plugins/rmnvsl/krystal/settings]].
+
 Homepage: https://github.com/crazko/krystal
 
 Made by [[Roman Veselý|https://romanvesely.com/]] - <span class="krystal-icon">{{$:/core/images/github}}</span> [[@crazko|https://github.com/crazko]], <span class="krystal-icon">{{$:/core/images/twitter}}</span> [[@rmnvsl|https://twitter.com/rmnvsl]]

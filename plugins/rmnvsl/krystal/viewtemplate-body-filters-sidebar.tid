@@ -2,4 +2,4 @@ title: $:/plugins/rmnvsl/krystal/viewtemplatebodyfilters/sidebar
 tags: $:/tags/ViewTemplateBodyFilter
 list-before: $:/config/ViewTemplateBodyFilters/system
 
-[tag[$:/tags/SideBar]then[$:/core/ui/ViewTemplate/body/default]]
+[tag[$:/tags/SideBar]] :filter[{$:/layout}match[$:/plugins/rmnvsl/krystal/layout]] +[then[$:/core/ui/ViewTemplate/body/default]]

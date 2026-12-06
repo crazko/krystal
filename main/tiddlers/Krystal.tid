@@ -1,9 +1,9 @@
 created: 20200628120033834
-modified: 20240224105332113
+modified: 20261206205106000
 title: Krystal
 type: text/vnd.tiddlywiki
 
-|!Version |0.5.2|
+|!Version |0.6.0|
 |!Published |<$view field="modified" format="date" template="MMM DDth, YYYY" />|
 |!GitHub |https://github.com/crazko/krystal|
 
@@ -17,6 +17,7 @@ Made by [[Roman Veselý|https://romanvesely.com/]] - <span class="krystal-icon">
 
 !! Features
 
+* [[alternative page layout|https://tiddlywiki.com/#Alternative%20page%20layouts]] - switch between Krystal and other layouts anytime (try <kbd><<displayshortcuts ((layout-switcher))>></kbd>)
 * horizontal story view for tiddlers (see [[Example]] 👉)
 * [[Bi-directional links]] at the bottom of each tiddler
 * [[Customizable header]] instead of sidebar
@@ -34,7 +35,6 @@ Made by [[Roman Veselý|https://romanvesely.com/]] - <span class="krystal-icon">
 
 * [[Changelog]]
 * [[Installation]] / [[Update]]
-* [[Update]]
 * [[Setup]]
 * [[Recommended plugins]]
 

@@ -1,14 +1,3 @@
 title: $:/plugins/rmnvsl/krystal/header-small
-tags: $:/tags/PageTemplate
-list: $:/core/ui/SideBarSegments/site-title $:/core/ui/SideBarSegments/site-subtitle $:/core/ui/SideBarSegments/page-controls $:/plugins/rmnvsl/krystal/headertools $:/core/ui/SideBarSegments/search
-list-before: $:/core/ui/PageTemplate/topleftbar
+list: $:/plugins/rmnvsl/krystal/site-title $:/plugins/rmnvsl/krystal/page-controls $:/plugins/rmnvsl/krystal/search
 
-<header class="krystal-header krystal-header--small">
-
-<$list filter="[all[shadows+tiddlers]tag[$:/plugins/rmnvsl/krystal/header-small]!has[draft.of]]" variable="listItem" storyview="pop">
-
-<$transclude tiddler=<<listItem>> mode="inline"/>
-
-</$list>
-
-</header>

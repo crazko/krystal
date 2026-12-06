@@ -1,0 +1,5 @@
+tags: $:/plugins/rmnvsl/krystal/header
+title: $:/plugins/rmnvsl/krystal/site-subtitle
+type: text/vnd.tiddlywiki
+
+{{$:/core/ui/SideBarSegments/site-subtitle}}

@@ -1,0 +1,12 @@
+\rules only filteredtranscludeinline transcludeinline macrodef macrocallinline html
+
+/* Links to tiddlers open in the story river, generated from the story list */
+<$list filter="[{$:/plugins/rmnvsl/krystal/config/highlight}!match[disable]] :filter[list[$:/StoryList]]" variable="ignore">
+<$let prefix=".krystal-river .tc-tiddler-body a[href='#" suffix="']">
+@media (min-width: {{$:/plugins/rmnvsl/krystal/templates/breakpoint}}px) {
+  <$text text={{{ [list[$:/StoryList]encodeuricomponent[]addprefix<prefix>addsuffix<suffix>join[, ]] }}}/> {
+    background: <<color message-background>>;
+  }
+}
+</$let>
+</$list>

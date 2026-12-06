@@ -3,271 +3,354 @@ title: $:/plugins/rmnvsl/krystal/plugin.js
 type: application/javascript
 module-type: startup
 
-Sets plugin behavior
+Sets plugin behavior. Everything here is active only while the Krystal layout
+($:/plugins/rmnvsl/krystal/layout) is selected, other layouts are left untouched.
 
 \*/
-(function () {
-  const STORY_TIDDLER_TITLE = "$:/StoryList";
-  const ACTIVE_LINK_CLASS = "krystal-link--active";
-  const MAXIMIZED_TIDDLER_CLASS = "krystal-tiddler__frame--maximized";
 
-  const KRYSTAL_CONFIG = {
-    highlight: "$:/plugins/rmnvsl/krystal/config/highlight",
-    tiddlerwidth: "$:/plugins/rmnvsl/krystal/config/tiddlerwidth",
-  };
+"use strict";
 
-  exports.after = ["render"];
+const {
+  REMOVING_TIDDLER_CLASS,
+  RIVER_CHANGE_EVENT,
+  isCoreSupported,
+  isHorizontal,
+  isOpening,
+  isRiverAnimating,
+  scrollRiverTo,
+  updateStackPositions,
+} = require("$:/plugins/rmnvsl/krystal/utils.js");
 
-  exports.startup = function () {
-    header();
+const STORY_TIDDLER_TITLE = "$:/StoryList";
+const HISTORY_TIDDLER_TITLE = "$:/HistoryList";
+// Title of the maximized tiddler, see classfilter-maximized.tid
+const MAXIMIZED_TIDDLER_TITLE = "$:/temp/rmnvsl/krystal/maximized";
+const LAYOUT_TIDDLER_TITLE = "$:/layout";
+const KRYSTAL_LAYOUT_TITLE = "$:/plugins/rmnvsl/krystal/layout";
 
-    window.addEventListener("resize", header);
+const PAGE_SELECTOR = ".krystal-page";
 
-    const throttledTiddlerFrameEffects = throttle(tiddlerFrameEffects, 10);
-    window.addEventListener("scroll", throttledTiddlerFrameEffects, true);
+const KRYSTAL_CONFIG = {
+  close: "$:/plugins/rmnvsl/krystal/config/close",
+};
 
-    $tw.rootWidget.addEventListener("tm-remove", tiddlersCount);
-    $tw.rootWidget.addEventListener("tm-scroll", function (event) {
-      if (event.type === "tm-scroll") {
-        tiddlersCount(event);
-        scroll(event);
+exports.name = "krystal";
+exports.platforms = ["browser"];
+exports.after = ["render"];
+exports.synchronous = true;
+
+exports.startup = function () {
+  // Turned off by compatibility.js
+  if (!isCoreSupported()) {
+    return;
+  }
+
+  // Runs at most once per frame, always with the latest scroll position
+  const scheduledTiddlerFrameEffects = oncePerFrame(tiddlerFrameEffects);
+  // Scrolling the river moves tiddlers, scrolling in a tiddler or the page does not. Scroll events
+  // do not bubble, so they are captured.
+  window.addEventListener(
+    "scroll",
+    (event) => {
+      if (event.target instanceof Element && event.target.classList.contains("krystal-river")) {
+        scheduledTiddlerFrameEffects();
       }
-    });
+    },
+    { capture: true, passive: true }
+  );
+  window.addEventListener("resize", scheduledTiddlerFrameEffects);
 
-    $tw.rootWidget.addEventListener("tm-maximize", function (event) {
-      if (event.type === "tm-maximize") {
-        tiddlerFullscreen(event.param);
-      }
-    });
+  $tw.rootWidget.addEventListener("tm-maximize", function (event) {
+    toggleTiddlerMaximized(event.param);
+  });
 
-    $tw.hooks.addHook("th-navigating", closeTiddlersToRight);
+  $tw.hooks.addHook("th-navigating", closeTiddlersToRight);
 
-    $tw.wiki.addEventListener("change", highlightOpenTiddlerLinks);
-    $tw.wiki.addEventListener("change", reinitiateTiddlerFrameEffects);
-  };
+  $tw.wiki.addEventListener("change", function (changes) {
+    const storyChanged = $tw.utils.hop(changes, STORY_TIDDLER_TITLE);
+    const historyChanged = $tw.utils.hop(changes, HISTORY_TIDDLER_TITLE);
 
-  function highlightOpenTiddlerLinks(changes) {
-    if (!$tw.utils.hop(changes, STORY_TIDDLER_TITLE)) {
+    // A maximized tiddler covers the whole river, so it would hide tiddlers being opened or
+    // navigated to - it stays maximized only until the story changes
+    if (storyChanged || historyChanged) {
+      restoreTiddlerMaximized();
+    }
+  });
+
+  // Any refresh can re-render parts of the page (or all of it, e.g. after switching layouts or
+  // changing global macros), which drops the classes set here
+  $tw.hooks.addHook("th-page-refreshed", scheduledTiddlerFrameEffects);
+
+  // Tiddlers opened or closed have finished their animation, the focus might have moved meanwhile
+  // (e.g. from a closed tiddler to its neighbour, or to an opened one)
+  document.addEventListener(RIVER_CHANGE_EVENT, () => {
+    scheduledTiddlerFrameEffects();
+    requestAnimationFrame(() => revealFocusedTiddler(document.activeElement));
+  });
+
+  // After the browser has scrolled the focused element into view itself, which would interrupt
+  // smooth scrolling of the river (Safari)
+  document.addEventListener("focusin", (event) => {
+    requestAnimationFrame(() => revealFocusedTiddler(event.target));
+  });
+
+  // A faded tiddler is kept reachable only while it has the focus, see tiddlerFrameEffects. The
+  // effects run in the next frame, when the focus has already moved (or stays on the body).
+  document.addEventListener("focusout", scheduledTiddlerFrameEffects);
+
+  scheduledTiddlerFrameEffects();
+};
+
+function isKrystalLayoutActive() {
+  // Exact match, as $:/core/ui/RootTemplate and the templates of the plugin do
+  return $tw.wiki.getTiddlerText(LAYOUT_TIDDLER_TITLE, "") === KRYSTAL_LAYOUT_TITLE;
+}
+
+function getPage() {
+  return isKrystalLayoutActive() ? document.querySelector(PAGE_SELECTOR) : null;
+}
+
+function isConfigDisabled(title) {
+  return $tw.wiki.getTiddlerText(title, "").trim() === "disable";
+}
+
+/*
+Scrolls the river to the tiddler with the focus when the focused element is covered by other
+tiddlers stacked over it (WCAG 2.4.11 Focus Not Obscured). The browser scrolls focused elements into
+view only when they are out of the river, not when they are in it under another tiddler.
+
+Not while tiddlers are being opened or closed: they are not at their place yet, and the river would
+scroll to where the focused tiddler is only during the animation. It is checked again once the
+animation ends.
+*/
+function revealFocusedTiddler(element) {
+  const page = getPage();
+  const river = page && page.querySelector(".krystal-river");
+
+  if (!river || !isHorizontal() || element !== document.activeElement || isRiverAnimating(river)) {
+    return;
+  }
+
+  const tiddlers = getTiddlerFrames(page);
+  const tiddler = tiddlers.find((frame) => frame.contains(element));
+
+  if (tiddler && isCoveredByOtherTiddler(element, tiddler)) {
+    scrollRiverTo(tiddler, tiddlers.indexOf(tiddler));
+  }
+}
+
+// The element at the center of the focused one belongs to another tiddler, or the center is out of
+// the viewport (e.g. a tiddler stacked at the right edge, focusable as a scroll container in Firefox)
+function isCoveredByOtherTiddler(element, tiddler) {
+  const rect = element.getBoundingClientRect();
+  const topElement = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+  return !topElement || !tiddler.contains(topElement);
+}
+
+function getTiddlerFrames(page) {
+  // Tiddlers being closed are still in the DOM until their animation ends, ignore them
+  return Array.from(
+    page.querySelectorAll(
+      `.tc-story-river > .tc-tiddler-frame:not(.${REMOVING_TIDDLER_CLASS})`
+    )
+  );
+}
+
+
+/*
+Stacks tiddlers on the edges of the river - a tiddler covered by the next one (left edge)
+or not fitting into the viewport (right edge) fades out and shows its vertical title.
+
+The state of every tiddler is computed from scratch on each run, so nothing is left over
+when tiddlers are closed (e.g. the last remaining tiddler stays faded out).
+*/
+function tiddlerFrameEffects() {
+  const page = getPage();
+  const river = page && page.querySelector(".krystal-river");
+
+  if (!river) {
+    return;
+  }
+
+  // Tiddlers staying in the river, the edges below are computed from their positions in the stack
+  // as the stacking offsets in river.css are. Tiddlers being closed are left out.
+  const tiddlers = updateStackPositions(river);
+  const tiddlersCount = tiddlers.length;
+
+  if (tiddlersCount === 0) {
+    return;
+  }
+
+  const offset = 100;
+  const tiddlerPadding = parseFloat(
+    window.getComputedStyle(tiddlers[0]).paddingRight
+  );
+  const tiddlerWidth = tiddlers[0].offsetWidth;
+  const windowWidth = window.innerWidth;
+
+  const states = tiddlers.map((tiddler) => ({
+    // Not at its place until its animation ends, then the effects run again (RIVER_CHANGE_EVENT).
+    // It starts squeezed under the previous tiddler, which must not fade out as if covered by it.
+    opening: isOpening(tiddler),
+    // Edit template has no vertical title
+    title: tiddler.querySelector(":scope > .krystal-tiddler__title"),
+    overlay: false,
+    hide: false,
+    startActive: false,
+    endActive: false,
+    // Rotation of the title at the right edge, kept until the tiddler reaches the left edge
+    // so the title does not flip while fading out
+    end: null,
+  }));
+
+  // Tiddlers are stacked only in the horizontal river, below its breakpoint they are laid out
+  // vertically and every effect is cleared
+  const horizontal = isHorizontal();
+
+  states.forEach((state, i) => {
+    if (!horizontal || i === 0 || !state.title || state.opening) {
       return;
     }
 
-    const config = $tw.wiki.getTiddler(KRYSTAL_CONFIG.highlight);
+    const previousState = states[i - 1];
+    const x = tiddlers[i].getBoundingClientRect().left;
 
-    if (config && config.fields && config.fields.text === "disable") {
-      return;
+    const start = x < offset + i * tiddlerPadding;
+    const end =
+      x > windowWidth - (offset + (tiddlersCount - i) * tiddlerPadding);
+    // Over the previous tiddler stuck at the left edge
+    const startOverlay = x < tiddlerWidth + (i - 1) * tiddlerPadding;
+
+    // This tiddler covers the previous one at the left edge
+    if (start && previousState.title) {
+      previousState.startActive = true;
+      previousState.hide = previousState.hide || !end;
     }
 
-    const tiddlers = $tw.wiki.getTiddlerList(STORY_TIDDLER_TITLE);
+    if (start) {
+      state.end = false;
+    }
 
-    Array.from(document.querySelectorAll(`.${ACTIVE_LINK_CLASS}`)).forEach(
-      (link) => link.classList.remove(ACTIVE_LINK_CLASS)
-    );
-
-    tiddlers.forEach((tiddler) => {
-      Array.from(
-        document.querySelectorAll(
-          `.tc-tiddler-body a[href="#${encodeURIComponent(tiddler)}"]`
-        )
-      ).forEach((link) => link.classList.add(ACTIVE_LINK_CLASS));
-    });
-  }
-
-  function header() {
-    const height = document.querySelector(
-      ".krystal-header.krystal-header--big"
-    ).offsetHeight;
-    document.documentElement.style.setProperty(
-      "--krystal-header-height",
-      `${height}px`
-    );
-  }
-
-  function tiddlersCount(event) {
-    const { widget } = event;
-    var tiddlersCount = widget.list.length;
-    document.body.style.setProperty("--tiddler-count", tiddlersCount);
-  }
-
-  function scroll(event) {
-    const { target: tiddlerElement } = event;
-    const mediaQueryList = window.matchMedia("(min-width: 960px)");
-
-    if (mediaQueryList.matches) {
-      var storyRiver = tiddlerElement.parentElement;
-
-      var tiddlers = Array.from(
-        storyRiver.querySelectorAll("div[data-tiddler-title]")
-      );
-      var tiddlerPosition = tiddlers.indexOf(tiddlerElement);
-      var tiddlerWidth = $tw.wiki.getTiddler(KRYSTAL_CONFIG.tiddlerwidth).fields
-        .text;
-      var windowWidth = window.innerWidth;
-
-      var position = windowWidth / 2 - tiddlerWidth / 2;
-      var newRiverPosition = Math.max(
-        tiddlerPosition * tiddlerWidth - position,
-        0
-      );
-
-      storyRiver.scroll({ left: newRiverPosition, behavior: "smooth" });
+    if (end) {
+      state.overlay = true;
+      state.hide = true;
+      state.endActive = true;
+      state.end = true;
     } else {
-      tiddlerElement.scrollIntoView({ behavior: "smooth" });
+      state.overlay = startOverlay;
     }
-  }
+  });
 
-  function tiddlerFrameEffects() {
-    var tiddlers = Array.from(document.querySelectorAll(".tc-tiddler-frame"));
-    var tiddlersCount = tiddlers.length;
+  states.forEach((state, i) => {
+    const tiddler = tiddlers[i];
 
-    if (tiddlersCount === 0) {
+    tiddler.classList.toggle("krystal-tiddler__frame--overlay", state.overlay);
+    tiddler.classList.toggle("krystal-tiddler__frame--hide", state.hide);
+
+    // Faded content is covered by other tiddlers, keep it away from the keyboard and screen readers,
+    // the vertical title stays reachable. Never the tiddler with the focus, it would be lost - e.g. a
+    // link followed with the keyboard while the opened tiddler slides over the tiddler with the link
+    const inert = state.hide && !tiddler.contains(document.activeElement);
+
+    Array.from(tiddler.children)
+      .filter((child) => child !== state.title && child.inert !== inert)
+      .forEach((child) => {
+        child.inert = inert;
+      });
+
+    if (!state.title) {
       return;
     }
 
-    var offset = 100;
-    var tiddlerPadding = Number(
-      window.getComputedStyle(tiddlers[0]).paddingRight.slice(0, -2)
-    );
-    var tiddlerWidth = tiddlers[0].offsetWidth;
-    var windowWidth = window.innerWidth;
-
-    tiddlers.forEach(function (tiddler, i) {
-      if (i === 0) {
-        return;
-      }
-
-      var tiddlerTitle = tiddler.querySelector(".krystal-tiddler__title");
-
-      // Edit Template
-      if (!tiddlerTitle) {
-        return;
-      }
-
-      var previousTiddler = tiddlers[i - 1];
-      var previousTiddlerTitle = previousTiddler.querySelector(
-        ".krystal-tiddler__title"
-      );
-
-      var x = tiddler.getBoundingClientRect().left;
-
-      var start = x < offset + i * tiddlerPadding;
-      var end =
-        x > windowWidth - (offset + (tiddlersCount - i) * tiddlerPadding);
-
-      var startOverlay = x < tiddlerWidth + (i - 1) * tiddlerPadding;
-
-      tiddler.classList.toggle("krystal-tiddler__frame--overlay", startOverlay);
-
-      if (previousTiddlerTitle) {
-        previousTiddlerTitle.classList.toggle(
-          "krystal-tiddler__title--start-active",
-          start
-        );
-
-        if (!end) {
-          previousTiddler.classList.toggle(
-            "krystal-tiddler__frame--hide",
-            start
-          );
-        }
-      }
-
-      if (start) {
-        tiddlerTitle.classList.remove("krystal-tiddler__title--end");
-      }
-
-      if (end) {
-        tiddler.classList.add("krystal-tiddler__frame--overlay");
-        tiddler.classList.add("krystal-tiddler__frame--hide");
-        tiddlerTitle.classList.add(
-          "krystal-tiddler__title--end",
-          "krystal-tiddler__title--end-active"
-        );
-      } else {
-        if (!startOverlay) {
-          tiddler.classList.remove("krystal-tiddler__frame--overlay");
-        }
-
-        tiddler.classList.remove("krystal-tiddler__frame--hide");
-        tiddlerTitle.classList.remove("krystal-tiddler__title--end-active");
-      }
-    });
-  }
-
-  function reinitiateTiddlerFrameEffects(changes) {
-    if (!$tw.utils.hop(changes, STORY_TIDDLER_TITLE)) {
-      return;
+    // Title shown at the left edge is never rotated as the one on the right edge
+    if (state.startActive) {
+      state.end = false;
     }
-    var duration = $tw.utils.getAnimationDuration() || 0;
-    setTimeout(tiddlerFrameEffects, duration);
-  }
 
-  function closeTiddlersToRight(event) {
-    const storyTiddler = $tw.wiki.getTiddler(STORY_TIDDLER_TITLE);
-    const tiddlers = $tw.wiki.getTiddlerList(STORY_TIDDLER_TITLE);
-
-    const navigateFrom = event.navigateFromTitle;
-    const navigateTo = event.navigateTo;
-
-    const config = $tw.wiki.getTiddler(
-      "$:/plugins/rmnvsl/krystal/config/close"
+    state.title.classList.toggle(
+      "krystal-tiddler__title--start-active",
+      state.startActive
+    );
+    state.title.classList.toggle(
+      "krystal-tiddler__title--end-active",
+      state.endActive
     );
 
-    if (config && config.fields && config.fields.text === "disable") {
-      return event;
+    if (state.end !== null) {
+      state.title.classList.toggle("krystal-tiddler__title--end", state.end);
     }
+  });
+}
 
-    // Navigating from outside open tiddlers
-    if (!navigateFrom) {
-      return event;
-    }
-
-    // Destination tiddler already open
-    if (tiddlers.indexOf(navigateTo) === -1) {
-      const currentTiddlerIndex = tiddlers.indexOf(navigateFrom);
-      const tiddlersToClose = tiddlers.slice(currentTiddlerIndex + 1);
-
-      if (tiddlersToClose.length === 0) {
-        return event;
-      }
-
-      const newStoryList = tiddlers.filter(
-        (title) => !tiddlersToClose.includes(title)
-      );
-
-      $tw.wiki.addTiddler(
-        new $tw.Tiddler({ title: STORY_TIDDLER_TITLE }, storyTiddler, {
-          list: newStoryList,
-        })
-      );
-    }
-
+function closeTiddlersToRight(event) {
+  if (!isKrystalLayoutActive() || isConfigDisabled(KRYSTAL_CONFIG.close)) {
     return event;
   }
 
-  function tiddlerFullscreen(tiddlerTitle) {
-    const tiddler = document.querySelector(
-      `div[data-tiddler-title="${tiddlerTitle}"]`
-    );
+  const navigateFrom = event.navigateFromTitle;
+  const navigateTo = event.navigateTo;
 
-    tiddler.classList.toggle(MAXIMIZED_TIDDLER_CLASS);
+  // Navigating from outside open tiddlers
+  if (!navigateFrom) {
+    return event;
   }
 
-  // ---
+  const storyTiddler = $tw.wiki.getTiddler(STORY_TIDDLER_TITLE);
+  const tiddlers = $tw.wiki.getTiddlerList(STORY_TIDDLER_TITLE);
 
-  function throttle(callback, limit) {
-    var wait = false; // Initially, we're not waiting
-
-    return function () {
-      // We return a throttled function
-      if (!wait) {
-        // If we're not waiting
-        callback.call(); // Execute users function
-        wait = true; // Prevent future invocations
-        setTimeout(function () {
-          // After a period of time
-          wait = false; // And allow future invocations
-        }, limit);
-      }
-    };
+  // Destination tiddler already open
+  if (tiddlers.indexOf(navigateTo) !== -1) {
+    return event;
   }
-})();
+
+  const currentTiddlerIndex = tiddlers.indexOf(navigateFrom);
+
+  if (currentTiddlerIndex === -1) {
+    return event;
+  }
+
+  const tiddlersToClose = tiddlers.slice(currentTiddlerIndex + 1);
+
+  if (tiddlersToClose.length === 0) {
+    return event;
+  }
+
+  $tw.wiki.addTiddler(
+    new $tw.Tiddler({ title: STORY_TIDDLER_TITLE }, storyTiddler, {
+      list: tiddlers.slice(0, currentTiddlerIndex + 1),
+    })
+  );
+
+  return event;
+}
+
+function toggleTiddlerMaximized(tiddlerTitle) {
+  if ($tw.wiki.getTiddlerText(MAXIMIZED_TIDDLER_TITLE) === tiddlerTitle) {
+    restoreTiddlerMaximized();
+  } else if (tiddlerTitle) {
+    $tw.wiki.setText(MAXIMIZED_TIDDLER_TITLE, "text", null, tiddlerTitle);
+  }
+}
+
+function restoreTiddlerMaximized() {
+  if ($tw.wiki.tiddlerExists(MAXIMIZED_TIDDLER_TITLE)) {
+    $tw.wiki.deleteTiddler(MAXIMIZED_TIDDLER_TITLE);
+  }
+}
+
+// ---
+
+function oncePerFrame(callback) {
+  let scheduled = false;
+
+  return function () {
+    if (!scheduled) {
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        callback();
+      });
+    }
+  };
+}

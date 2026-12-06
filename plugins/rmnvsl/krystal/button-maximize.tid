@@ -4,7 +4,15 @@ tags: $:/tags/ViewToolbar $:/tags/EditToolbar
 title: $:/plugins/rmnvsl/krystal/buttons/maximize
 type: text/vnd.tiddlywiki
 
-<$button tooltip="Make tiddler full-width" aria-label="maximize tiddler" class=<<tv-config-toolbar-class>>>
+\whitespace trim
+\function krystal.maximized() [{$:/temp/rmnvsl/krystal/maximized}match<currentTiddler>then[true]]
+<$list filter="[{$:/layout}match[$:/plugins/rmnvsl/krystal/layout]]" variable="ignore">
+<$button
+	tooltip={{{ [krystal.maximized[]then[Restore tiddler width]else[Make tiddler full-width]] }}}
+	aria-label="maximize tiddler"
+	aria-pressed={{{ [krystal.maximized[]else[false]] }}}
+	class={{{ [<tv-config-toolbar-class>] [krystal.maximized[]then[tc-selected]] +[join[ ]] }}}
+>
 <$action-sendmessage $message="tm-maximize" $param=<<currentTiddler>>/>
 <$list filter="[<tv-config-toolbar-icons>match[yes]]">
 {{$:/plugins/rmnvsl/krystal/images/maximize-tiddler}}
@@ -13,3 +21,4 @@ type: text/vnd.tiddlywiki
 <span class="tc-btn-text">maximize tiddler</span>
 </$list>
 </$button>
+</$list>

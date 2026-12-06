@@ -5,6 +5,46 @@ All notable changes to this project will be documented here.
 The format is based on [[Keep a Changelog|https://keepachangelog.com/en/1.0.0/]],
 and this project adheres to [[Semantic Versioning|https://semver.org/spec/v2.0.0.html]].
 
+!! [0.6.0] - 2026-12-06
+
+!!! Changed
+
+* Krystal is now an [[alternative page layout|https://tiddlywiki.com/#Alternative%20page%20layouts]] - it no longer overrides core tiddlers (`$:/view`, `$:/state/sidebar`, sidebar segments, page template, static river exporter), so it is possible to switch between Krystal and any other layout in [[Control Panel|$:/ControlPanel]] &gt; Appearance &gt; Layout. Krystal is used until a different layout is selected.
+* Tiddlers left over from older versions are cleaned up automatically after the update, see [[Update|https://crazko.github.io/krystal/#Update]]
+* Header sections use own tiddlers (`$:/plugins/rmnvsl/krystal/site-title`, `site-subtitle`, `page-controls`) instead of re-tagging core sidebar segments
+* `$:/plugins/rmnvsl/krystal/header` and `header-small` are only tags of the header items, reordering the items no longer copies the header template
+* Backlinks are turned on and off with `$:/plugins/rmnvsl/krystal/config/references` instead of tagging the template
+* Backlinks, vertical tiddler titles, the maximize button and "sidebar" tiddler templates are applied only in the Krystal layout
+* Krystal switches to the vertical story river below 960px regardless of the sidebar breakpoint of the theme
+* The horizontal story view behaves as the classic one when selected for other layouts
+* Links to open tiddlers are highlighted by a stylesheet generated from the story list instead of JavaScript, so they stay highlighted when parts of the page are re-rendered
+* Effects of stacked tiddlers are updated once per animation frame with the latest scroll position, the previous throttle could skip the last one after fast scrolling
+* Vertical titles are sized by the height of the river with container query units instead of measuring the header with JavaScript
+* Requires TiddlyWiki `5.3.0` or newer and a browser supporting CSS nesting - Chrome/Edge 120, Firefox 117, Safari 17.2 or newer. On an older ~TiddlyWiki it turns itself off, shows a message in the standard layout and leaves the wiki unchanged.
+* Update TiddlyWiki to version `5.4.1`, see the official [[Changelog|https://tiddlywiki.com/#Release%205.4.1]]
+
+!!! Added
+
+* Option to configure which [[$:/tags/PageTemplate]] elements are rendered by the layout
+* Navigating to a tiddler moves the keyboard focus to it, unless the focus is in a text field
+* Tiddlers only fade in and out instead of sliding and scaling when opened or closed, and the river does not scroll smoothly, when the system is set to reduce motion
+
+!!! Fixed
+
+* Newly opened tiddler on the right side not scrolled into view
+* Tiddler content faded out after closing other tiddlers (e.g. with the home button)
+* Links to open tiddlers with special characters in their title were not highlighted
+* Swiping horizontally past the start or the end of the river could navigate back or forward in the browser
+* Tiddlers after the 20th were not stacked at the edges of the river
+* Turning off the highlighting of open tiddler links took effect only after opening or closing a tiddler
+* Following a link from a tiddler that is not open in the story river (e.g. in a modal) closed all open tiddlers
+* Tiddlers embedded in other tiddlers (e.g. transcluded with the view template) were styled as tiddlers of the story river, including the vertical title, and the tiddler embedding them did not show its own vertical title when stacked
+* Safari did not announce backlinks as a list to screen readers
+* Links inside previews of backlinks were reachable with the keyboard although hidden or cut off, and screen readers read the whole preview as the name of the backlink
+* Elements focused with the keyboard could stay hidden under tiddlers stacked over them, the river scrolls to their tiddler now
+* Faded content of tiddlers stacked at the edges and hidden vertical titles could be reached with the keyboard and by screen readers, closing a tiddler with the focus in it lost the focus, it moves to the neighbouring tiddler now
+* Maximized tiddler stayed maximized and covered newly opened tiddlers, e.g. after following a link or going home; it is restored once the story changes and the button shows whether the tiddler is maximized
+
 !! [0.5.2] - 2024-02-24
 
 !!! Fixed

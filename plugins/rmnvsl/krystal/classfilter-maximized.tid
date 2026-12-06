@@ -1,0 +1,4 @@
+title: $:/plugins/rmnvsl/krystal/classfilters/maximized
+tags: $:/tags/ClassFilters/TiddlerTemplate
+
+[<..currentTiddler>match{$:/temp/rmnvsl/krystal/maximized}then[krystal-tiddler__frame--maximized]]

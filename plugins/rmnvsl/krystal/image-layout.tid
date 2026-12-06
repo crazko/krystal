@@ -1,0 +1,5 @@
+tags: $:/tags/Image
+title: $:/plugins/rmnvsl/krystal/images/layout
+type: text/vnd.tiddlywiki
+
+<svg width="22pt" height="22pt" class="tc-image-krystal-layout tc-image-button" viewBox="0 0 128 128"><path fill-rule="evenodd" d="M8 16a8 8 0 0 1 8-8h96a8 8 0 0 1 8 8v96a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V16Zm8 0v16h96V16H16Zm0 24v72h28V40H16Zm36 0v72h28V40H52Zm36 0v72h24V40H88Z"/></svg>

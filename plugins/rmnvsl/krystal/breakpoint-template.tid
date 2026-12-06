@@ -1,0 +1,5 @@
+title: $:/plugins/rmnvsl/krystal/templates/breakpoint
+
+\whitespace trim
+<!-- Breakpoint of the horizontal river in pixels for the stylesheets, 960 when the config is not a positive number. utils.js reads it the same way. -->
+<$text text={{{ [{$:/plugins/rmnvsl/krystal/config/breakpoint}add[0]compare:number:gt[0]else[960]] }}}/>

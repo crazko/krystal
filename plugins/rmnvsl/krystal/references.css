@@ -1,53 +1,63 @@
 \rules only filteredtranscludeinline transcludeinline macrodef macrocallinline html
 
 .krystal-references {
+  /* Previews of backlinks are cut off at this height */
+  --krystal-reference-height: 130px;
+
   background: <<color page-background>>;
   font-size: 0.75em;
   padding: 0.5rem;
   list-style: none;
-  margin-top: 3rem;
-  margin-bottom: 0;
-  
+  margin-block: 3rem 0;
+
   display: flex;
   flex-wrap: wrap;
 }
 
 .krystal-references__title {
   font-size: 1.25em;
-  width: 100%;
+  inline-size: 100%;
   padding: 0.5rem;
 }
 
 .krystal-references__reference {
-  width: 50%;
+  inline-size: 50%;
+
+  /*
+   * flow-root contains floats of the preview (e.g. images), overflow: clip alone does not and they
+   * would stretch the reference and its row while being invisible
+   */
+  > a {
+    color: inherit;
+    background: inherit;
+    display: flow-root;
+    text-decoration: none;
+    padding: 0.5rem;
+    block-size: var(--krystal-reference-height);
+    overflow: clip;
+    position: relative;
+    transition: all 0.125s ease;
+
+    &:hover {
+      color: <<color sidebar-tab-foreground>>;
+      background: <<color sidebar-tab-background>>;
+      text-decoration: none;
+    }
+  }
 }
 
-.krystal-references__reference > a {
-  color: inherit;
-  background: inherit;
-  display: block;
-  text-decoration: none;
-  padding: 0.5rem;
-  height: 130px;
-  overflow: hidden;
-  position: relative;
-  transition: all 0.125s ease;
-}
+/* Static exports serialize nested links, the content is not inside the link anymore (#9) */
+.tc-static-story-river {
+  .krystal-references__reference > a {
+    block-size: initial;
+    overflow: initial;
+  }
 
-.krystal--static .krystal-references__reference > a {
-  height: initial;
-  overflow: initial;
-}
-
-.krystal-references__reference > a:hover {
-  color: <<color sidebar-tab-foreground>>;
-  background: <<color sidebar-tab-background>>;
-  text-decoration: none;
-}
-
-.krystal--static .krystal-references__content {
-  height: 130px;
-  overflow: hidden;
+  .krystal-references__content {
+    display: flow-root;
+    block-size: var(--krystal-reference-height);
+    overflow: clip;
+  }
 }
 
 .krystal-references__content a {
